@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Manage Attendance</h5>
+                <div>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#markAttendanceModal">
+                        <i class="fas fa-clipboard-check me-2"></i>Mark Attendance
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if assigned_bus %}
+                    <div class="table-responsive">
+                        <table class="table" id="studentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>UID</th>
+                                    <th>Branch</th>
+                                    <th>Status</th>
+                                    <th>Recent Attendance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in students %}
+                                    <tr>
+                                        <td>{{ student.name }}</td>
+                                        <td>{{ student.uid }}</td>
+                                        <td>{{ student.branch }}</td>
+                                        <td>
+                                            <span class="badge {% if student.status == 'active' %}bg-success{% else %}bg-danger{% endif %}">
+                                                {{ student.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% with last_attendance=student.attendance_records.last %}
+                                                {% if last_attendance %}
+                                                    <span class="badge {% if last_attendance.is_present %}bg-success{% else %}bg-danger{% endif %}">
+                                                        {{ last_attendance.date }}
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">No records</span>
+                                                {% endif %}
+                                            {% endwith %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        You are not assigned to any bus yet. Please contact the administrator.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mark Attendance Modal -->
+<div class="modal fade" id="markAttendanceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Mark Attendance</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="attendanceForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Date</label>
+                        <input type="date" class="form-control" name="date" required>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="selectAll">
+                                            <label class="form-check-label" for="selectAll">Select All</label>
+                                        </div>
+                                    </th>
+                                    <th>Name</th>
+                                    <th>UID</th>
+                                    <th>Branch</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in students %}
+                                    <tr>
+                                        <td>
+                                            <div class="form-check">
+                                                <input class="form-check-input student-checkbox" type="checkbox" name="students[]" value="{{ student.id }}" id="student{{ student.id }}">
+                                            </div>
+                                        </td>
+                                        <td>{{ student.name }}</td>
+                                        <td>{{ student.uid }}</td>
+                                        <td>{{ student.branch }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Attendance</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Initialize DataTable
+        $('#studentsTable').DataTable({
+            order: [[0, 'asc']]
+        });
+
+        // Handle select all checkbox
+        $('#selectAll').change(function() {
+            $('.student-checkbox').prop('checked', $(this).prop('checked'));
+        });
+
+        // Handle attendance form submission
+        $('#attendanceForm').submit(function(e) {
+            e.preventDefault();
+            
+            $.ajax({
+                url: "{% url 'manage_attendance' %}",
+                type: 'POST',
+                data: $(this).serialize(),
+                success: function(response) {
+                    if (response.status === 'success') {
+                        location.reload();
+                    }
+                },
+                error: function() {
+                    alert('An error occurred while saving attendance.');
+                }
+            });
+        });
+
+        // Set today's date by default
+        $('input[name="date"]').val(new Date().toISOString().split('T')[0]);
+    });
+</script>
+{% endblock %}
+{% endblock %} 

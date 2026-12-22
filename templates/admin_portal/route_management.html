@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+<style>
+    #map {
+        height: 600px;
+        width: 100%;
+    }
+    .bus-list {
+        max-height: 600px;
+        overflow-y: auto;
+    }
+    .bus-item {
+        cursor: pointer;
+        padding: 10px;
+        border-bottom: 1px solid #dee2e6;
+    }
+    .bus-item:hover {
+        background-color: #f8f9fa;
+    }
+    .bus-item.active {
+        background-color: #e9ecef;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Bus Routes</h5>
+            </div>
+            <div class="card-body p-0 bus-list">
+                {% for bus in buses %}
+                <div class="bus-item" data-bus-id="{{ bus.id }}">
+                    <h6 class="mb-1">{{ bus.route_name }}</h6>
+                    <p class="mb-1"><small>Vehicle: {{ bus.vehicle_number }}</small></p>
+                    <p class="mb-1"><small>Driver: {{ bus.driver_name }}</small></p>
+                    {% if bus.assigned_teacher %}
+                    <p class="mb-0"><small>Teacher: {{ bus.assigned_teacher.name }}</small></p>
+                    {% endif %}
+                    <p class="mb-0">
+                        <small class="text-muted last-update-{{ bus.id }}">
+                            {% if bus.last_location_update %}
+                            Last update: {{ bus.last_location_update|date:"g:i A" }}
+                            {% else %}
+                            No location data
+                            {% endif %}
+                        </small>
+                    </p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Live Location</h5>
+            </div>
+            <div class="card-body p-0">
+                <div id="map">{{ map|safe }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bus Details Modal -->
+<div class="modal fade" id="busDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Bus Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Route Information</h6>
+                        <p><strong>Route Name:</strong> <span id="modalRouteName"></span></p>
+                        <p><strong>Vehicle Number:</strong> <span id="modalVehicleNumber"></span></p>
+                        <p><strong>Driver:</strong> <span id="modalDriver"></span></p>
+                        <p><strong>Contact:</strong> <span id="modalContact"></span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Boarding Points</h6>
+                        <ul id="modalBoardingPoints" class="list-unstyled">
+                        </ul>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-12">
+                        <h6>Assigned Students</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Branch</th>
+                                        <th>Contact</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="modalStudentsList">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script>
+$(document).ready(function() {
+    let map = L.map('map').setView([20.5937, 78.9629], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    let markers = {};
+    let selectedBusId = null;
+
+    function updateBusLocation(busId) {
+        $.get(`/api/buses/${busId}/location/`, function(data) {
+            if (data.latitude && data.longitude) {
+                if (markers[busId]) {
+                    markers[busId].setLatLng([data.latitude, data.longitude]);
+                } else {
+                    markers[busId] = L.marker([data.latitude, data.longitude])
+                        .bindPopup(data.info)
+                        .addTo(map);
+                }
+                $(`.last-update-${busId}`).text(`Last update: ${data.last_update}`);
+            }
+        });
+    }
+
+    // Handle bus selection
+    $('.bus-item').click(function() {
+        const busId = $(this).data('bus-id');
+        $('.bus-item').removeClass('active');
+        $(this).addClass('active');
+        selectedBusId = busId;
+
+        // Center map on selected bus
+        if (markers[busId]) {
+            map.setView(markers[busId].getLatLng(), 15);
+        }
+
+        // Load bus details
+        $.get(`/api/buses/${busId}/details/`, function(data) {
+            $('#modalRouteName').text(data.route_name);
+            $('#modalVehicleNumber').text(data.vehicle_number);
+            $('#modalDriver').text(data.driver_name);
+            $('#modalContact').text(data.driver_contact);
+            
+            // Populate boarding points
+            $('#modalBoardingPoints').empty();
+            data.boarding_points.split('\n').forEach(point => {
+                $('#modalBoardingPoints').append(`<li>${point}</li>`);
+            });
+
+            // Populate students table
+            $('#modalStudentsList').empty();
+            data.students.forEach(student => {
+                $('#modalStudentsList').append(`
+                    <tr>
+                        <td>${student.name}</td>
+                        <td>${student.branch}</td>
+                        <td>${student.contact}</td>
+                    </tr>
+                `);
+            });
+
+            $('#busDetailsModal').modal('show');
+        });
+    });
+
+    // Update locations periodically
+    function updateAllLocations() {
+        $('.bus-item').each(function() {
+            updateBusLocation($(this).data('bus-id'));
+        });
+    }
+
+    // Initial update
+    updateAllLocations();
+
+    // Update every 30 seconds
+    setInterval(updateAllLocations, 30000);
+});
+</script>
+{% endblock %}
+{% endblock %} 

@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Assigned Bus Details</h5>
+            </div>
+            <div class="card-body">
+                {% if assigned_bus %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Route Name:</strong> {{ assigned_bus.route_name }}</p>
+                            <p><strong>Vehicle Number:</strong> {{ assigned_bus.vehicle_number }}</p>
+                            <p><strong>Driver Name:</strong> {{ assigned_bus.driver_name }}</p>
+                            <p><strong>Driver Contact:</strong> {{ assigned_bus.driver_contact }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Total Students:</strong> {{ total_students }}</p>
+                            <p><strong>Active Students:</strong> {{ active_students }}</p>
+                            <p><strong>Boarding Points:</strong></p>
+                            <ul>
+                                {% for point in assigned_bus.boarding_points.splitlines %}
+                                    <li>{{ point }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        You are not assigned to any bus yet. Please contact the administrator.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if assigned_bus %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'manage_attendance' %}" class="btn btn-primary">
+                        <i class="fas fa-clipboard-check me-2"></i>Mark Attendance
+                    </a>
+                    <a href="{% url 'attendance_report' %}" class="btn btn-secondary">
+                        <i class="fas fa-file-alt me-2"></i>View Attendance Reports
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Recent Attendance Records</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_attendance %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Student</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in recent_attendance %}
+                                    <tr>
+                                        <td>{{ record.date }}</td>
+                                        <td>{{ record.student.name }}</td>
+                                        <td>
+                                            {% if record.is_present %}
+                                                <span class="badge bg-success">Present</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Absent</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">No recent attendance records found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Live Bus Location</h5>
+            </div>
+            <div class="card-body">
+                <div id="map" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var map = L.map('map').setView([{{ assigned_bus.latitude|default:20.5937 }}, {{ assigned_bus.longitude|default:78.9629 }}], 13);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        {% if assigned_bus.latitude and assigned_bus.longitude %}
+            L.marker([{{ assigned_bus.latitude }}, {{ assigned_bus.longitude }}])
+                .bindPopup("Last updated: {{ assigned_bus.last_location_update }}")
+                .addTo(map);
+        {% endif %}
+
+        // Update location every minute
+        setInterval(function() {
+            fetch(`/api/bus/{{ assigned_bus.id }}/location/`)
+                .then(response => response.json())
+                .then(data => {
+                    map.setView([data.latitude, data.longitude], 13);
+                    L.marker([data.latitude, data.longitude])
+                        .bindPopup("Last updated: " + data.last_update)
+                        .addTo(map);
+                });
+        }, 60000);
+    });
+</script>
+{% endblock %}
+{% endif %}
+{% endblock %} 

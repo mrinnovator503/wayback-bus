@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Attendance Report</h5>
+                <div>
+                    <button type="button" class="btn btn-primary" id="downloadReport">
+                        <i class="fas fa-download me-2"></i>Download Report
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if assigned_bus %}
+                    <form id="filterForm" class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" class="form-control" name="start_date" value="{{ start_date|default:'' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">End Date</label>
+                            <input type="date" class="form-control" name="end_date" value="{{ end_date|default:'' }}">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-filter me-2"></i>Filter
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table" id="attendanceTable">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Student Name</th>
+                                    <th>UID</th>
+                                    <th>Branch</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in attendance_records %}
+                                    <tr>
+                                        <td>{{ record.date }}</td>
+                                        <td>{{ record.student.name }}</td>
+                                        <td>{{ record.student.uid }}</td>
+                                        <td>{{ record.student.branch }}</td>
+                                        <td>
+                                            <span class="badge {% if record.is_present %}bg-success{% else %}bg-danger{% endif %}">
+                                                {% if record.is_present %}Present{% else %}Absent{% endif %}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        You are not assigned to any bus yet. Please contact the administrator.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Initialize DataTable
+        var table = $('#attendanceTable').DataTable({
+            order: [[0, 'desc']],
+            pageLength: 25,
+            dom: 'Bfrtip',
+            buttons: [
+                {
+                    extend: 'excel',
+                    text: 'Export to Excel',
+                    className: 'btn btn-success',
+                    exportOptions: {
+                        columns: [0, 1, 2, 3, 4]
+                    }
+                }
+            ]
+        });
+
+        // Handle filter form submission
+        $('#filterForm').submit(function(e) {
+            e.preventDefault();
+            window.location.href = "{% url 'attendance_report' %}?" + $(this).serialize();
+        });
+
+        // Handle download button click
+        $('#downloadReport').click(function() {
+            var url = "{% url 'attendance_report' %}";
+            var params = new URLSearchParams(window.location.search);
+            params.append('download', 'true');
+            window.location.href = url + '?' + params.toString();
+        });
+
+        // Set default dates if not set
+        if (!$('input[name="start_date"]').val()) {
+            var today = new Date();
+            var lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+            $('input[name="start_date"]').val(lastMonth.toISOString().split('T')[0]);
+            $('input[name="end_date"]').val(today.toISOString().split('T')[0]);
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %} 

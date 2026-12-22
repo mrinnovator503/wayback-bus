@@ -1,0 +1,260 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Student Management</h5>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+                    <i class="fas fa-plus me-2"></i>Add New Student
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>UID</th>
+                                <th>Branch</th>
+                                <th>Admission Number</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Contact</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td>{{ student.name }}</td>
+                                <td>{{ student.uid }}</td>
+                                <td>{{ student.branch }}</td>
+                                <td>{{ student.admission_number }}</td>
+                                <td>
+                                    <span class="badge {% if student.student_type == 'dayscholar' %}bg-info{% else %}bg-warning{% endif %}">
+                                        {{ student.get_student_type_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge {% if student.status == 'active' %}bg-success{% else %}bg-danger{% endif %}">
+                                        {{ student.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ student.contact }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-info edit-student" data-id="{{ student.id }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger delete-student" data-id="{{ student.id }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center">No students found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal fade" id="addStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Student</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Name</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="uid" class="form-label">UID</label>
+                        <input type="text" class="form-control" id="uid" name="uid" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="branch" class="form-label">Branch</label>
+                        <input type="text" class="form-control" id="branch" name="branch" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="admission_number" class="form-label">Admission Number</label>
+                        <input type="text" class="form-control" id="admission_number" name="admission_number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="student_type" class="form-label">Student Type</label>
+                        <select class="form-select" id="student_type" name="student_type" required>
+                            <option value="dayscholar">Day Scholar</option>
+                            <option value="hosteler">Hosteler</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contact" class="form-label">Contact</label>
+                        <input type="tel" class="form-control" id="contact" name="contact" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Add Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div class="modal fade" id="editStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Student</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editStudentForm" method="post">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <input type="hidden" id="edit_student_id" name="student_id">
+                    <div class="mb-3">
+                        <label for="edit_name" class="form-label">Name</label>
+                        <input type="text" class="form-control" id="edit_name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_uid" class="form-label">UID</label>
+                        <input type="text" class="form-control" id="edit_uid" name="uid" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_branch" class="form-label">Branch</label>
+                        <input type="text" class="form-control" id="edit_branch" name="branch" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_admission_number" class="form-label">Admission Number</label>
+                        <input type="text" class="form-control" id="edit_admission_number" name="admission_number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_student_type" class="form-label">Student Type</label>
+                        <select class="form-select" id="edit_student_type" name="student_type" required>
+                            <option value="dayscholar">Day Scholar</option>
+                            <option value="hosteler">Hosteler</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_status" class="form-label">Status</label>
+                        <select class="form-select" id="edit_status" name="status" required>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_contact" class="form-label">Contact</label>
+                        <input type="tel" class="form-control" id="edit_contact" name="contact" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="edit_username" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label">New Password (leave blank to keep current)</label>
+                        <input type="password" class="form-control" id="new_password" name="new_password">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Update Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Initialize DataTable
+    $('.table').DataTable({
+        "order": [[0, "asc"]],
+        "pageLength": 10,
+        "language": {
+            "emptyTable": "No students found"
+        }
+    });
+
+    // Handle edit student
+    $(document).on('click', '.edit-student', function() {
+        const studentId = $(this).data('id');
+        $.get(`/admin-portal/students/${studentId}/edit/`, function(data) {
+            $('#edit_student_id').val(data.id);
+            $('#edit_name').val(data.name);
+            $('#edit_uid').val(data.uid);
+            $('#edit_branch').val(data.branch);
+            $('#edit_admission_number').val(data.admission_number);
+            $('#edit_student_type').val(data.student_type);
+            $('#edit_status').val(data.status);
+            $('#edit_contact').val(data.contact);
+            $('#edit_username').val(data.username);
+            $('#editStudentModal').modal('show');
+        });
+    });
+
+    // Handle edit student form submission
+    $('#editStudentForm').submit(function(e) {
+        e.preventDefault();
+        const studentId = $('#edit_student_id').val();
+        $.ajax({
+            url: `/admin-portal/students/${studentId}/edit/`,
+            type: 'POST',
+            data: $(this).serialize(),
+            success: function(response) {
+                if (response.status === 'success') {
+                    location.reload();
+                } else if (response.status === 'error') {
+                    alert(response.message);
+                }
+            },
+            error: function(xhr) {
+                alert('An error occurred while updating the student.');
+            }
+        });
+    });
+
+    // Handle delete student
+    $(document).on('click', '.delete-student', function() {
+        const studentId = $(this).data('id');
+        if (confirm('Are you sure you want to delete this student?')) {
+            $.ajax({
+                url: `/admin-portal/students/${studentId}/delete/`,
+                type: 'POST',
+                data: {
+                    'csrfmiddlewaretoken': $('input[name=csrfmiddlewaretoken]').val()
+                },
+                success: function(response) {
+                    if (response.status === 'success') {
+                        location.reload();
+                    }
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %} 

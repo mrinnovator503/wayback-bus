@@ -1,0 +1,1 @@
+web: gunicorn bus_management.wsgi --log-file - 

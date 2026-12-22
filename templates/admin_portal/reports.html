@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Bus Reports</h5>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addReportModal">
+                    <i class="fas fa-plus me-2"></i>Add New Report
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <form class="row g-3" id="reportFilterForm">
+                        <div class="col-md-3">
+                            <label for="dateFrom" class="form-label">Date From</label>
+                            <input type="date" class="form-control" id="dateFrom" name="date_from">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="dateTo" class="form-label">Date To</label>
+                            <input type="date" class="form-control" id="dateTo" name="date_to">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="busFilter" class="form-label">Bus</label>
+                            <select class="form-select" id="busFilter" name="bus">
+                                <option value="">All Buses</option>
+                                {% for bus in buses %}
+                                <option value="{{ bus.id }}">{{ bus.route_name }} ({{ bus.vehicle_number }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-filter me-2"></i>Filter
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Bus Route</th>
+                                <th>Vehicle Number</th>
+                                <th>Departure Time</th>
+                                <th>Arrival Time</th>
+                                <th>Students</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in reports %}
+                            <tr>
+                                <td>{{ report.report_date }}</td>
+                                <td>{{ report.bus.route_name }}</td>
+                                <td>{{ report.bus.vehicle_number }}</td>
+                                <td>{{ report.departure_time }}</td>
+                                <td>{{ report.arrival_time }}</td>
+                                <td>{{ report.total_students_onboard }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-info view-report" data-id="{{ report.id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <a href="{% url 'download_report' report.id %}" class="btn btn-sm btn-success">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    <button class="btn btn-sm btn-danger delete-report" data-id="{{ report.id }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center">No reports found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Report Modal -->
+<div class="modal fade" id="addReportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Report</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="bus" class="form-label">Bus</label>
+                        <select class="form-select" id="bus" name="bus" required>
+                            <option value="">Select a bus...</option>
+                            {% for bus in buses %}
+                            <option value="{{ bus.id }}">{{ bus.route_name }} ({{ bus.vehicle_number }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="report_date" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="report_date" name="report_date" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="departure_time" class="form-label">Departure Time</label>
+                        <input type="time" class="form-control" id="departure_time" name="departure_time" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="arrival_time" class="form-label">Arrival Time</label>
+                        <input type="time" class="form-control" id="arrival_time" name="arrival_time" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="total_students_onboard" class="form-label">Total Students Onboard</label>
+                        <input type="number" class="form-control" id="total_students_onboard" name="total_students_onboard" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Add Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- View Report Modal -->
+<div class="modal fade" id="viewReportModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Report Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Bus Information</h6>
+                        <p><strong>Route Name:</strong> <span id="modalRouteName"></span></p>
+                        <p><strong>Vehicle Number:</strong> <span id="modalVehicleNumber"></span></p>
+                        <p><strong>Driver:</strong> <span id="modalDriver"></span></p>
+                        <p><strong>Teacher:</strong> <span id="modalTeacher"></span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Report Information</h6>
+                        <p><strong>Date:</strong> <span id="modalDate"></span></p>
+                        <p><strong>Departure Time:</strong> <span id="modalDeparture"></span></p>
+                        <p><strong>Arrival Time:</strong> <span id="modalArrival"></span></p>
+                        <p><strong>Total Students:</strong> <span id="modalStudents"></span></p>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-12">
+                        <h6>Notes</h6>
+                        <p id="modalNotes"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Initialize DataTable
+    $('.table').DataTable({
+        "order": [[0, "desc"]],
+        "pageLength": 10,
+        "language": {
+            "emptyTable": "No reports found"
+        }
+    });
+
+    // Handle report filtering
+    $('#reportFilterForm').submit(function(e) {
+        e.preventDefault();
+        // Implement filter functionality
+    });
+
+    // Handle view report
+    $('.view-report').click(function() {
+        const reportId = $(this).data('id');
+        $.get(`/api/reports/${reportId}/`, function(data) {
+            $('#modalRouteName').text(data.bus.route_name);
+            $('#modalVehicleNumber').text(data.bus.vehicle_number);
+            $('#modalDriver').text(data.bus.driver_name);
+            $('#modalTeacher').text(data.bus.teacher_name || 'Not assigned');
+            $('#modalDate').text(data.report_date);
+            $('#modalDeparture').text(data.departure_time);
+            $('#modalArrival').text(data.arrival_time);
+            $('#modalStudents').text(data.total_students_onboard);
+            $('#modalNotes').text(data.notes || 'No notes');
+            $('#viewReportModal').modal('show');
+        });
+    });
+
+    // Handle delete report
+    $('.delete-report').click(function() {
+        const reportId = $(this).data('id');
+        if (confirm('Are you sure you want to delete this report?')) {
+            // Implement delete functionality
+        }
+    });
+});
+</script>
+{% endblock %}
+{% endblock %} 

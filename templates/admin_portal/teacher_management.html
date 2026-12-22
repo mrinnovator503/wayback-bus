@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Teacher Management</h5>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTeacherModal">
+                    <i class="fas fa-plus me-2"></i>Add New Teacher
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>UID</th>
+                                <th>Branch</th>
+                                <th>Admission Number</th>
+                                <th>Contact</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for teacher in teachers %}
+                            <tr>
+                                <td>{{ teacher.name }}</td>
+                                <td>{{ teacher.uid }}</td>
+                                <td>{{ teacher.branch }}</td>
+                                <td>{{ teacher.admission_number }}</td>
+                                <td>{{ teacher.contact }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-info edit-teacher" data-id="{{ teacher.id }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger delete-teacher" data-id="{{ teacher.id }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center">No teachers found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Teacher Modal -->
+<div class="modal fade" id="addTeacherModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Teacher</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Name</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="uid" class="form-label">UID</label>
+                        <input type="text" class="form-control" id="uid" name="uid" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="branch" class="form-label">Branch</label>
+                        <input type="text" class="form-control" id="branch" name="branch" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="admission_number" class="form-label">Admission Number</label>
+                        <input type="text" class="form-control" id="admission_number" name="admission_number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contact" class="form-label">Contact</label>
+                        <input type="tel" class="form-control" id="contact" name="contact" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Add Teacher</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Teacher Modal -->
+<div class="modal fade" id="editTeacherModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Teacher</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editTeacherForm" method="post">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <input type="hidden" id="edit_teacher_id" name="teacher_id">
+                    <div class="mb-3">
+                        <label for="edit_name" class="form-label">Name</label>
+                        <input type="text" class="form-control" id="edit_name" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_uid" class="form-label">UID</label>
+                        <input type="text" class="form-control" id="edit_uid" name="uid" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_branch" class="form-label">Branch</label>
+                        <input type="text" class="form-control" id="edit_branch" name="branch" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_admission_number" class="form-label">Admission Number</label>
+                        <input type="text" class="form-control" id="edit_admission_number" name="admission_number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_contact" class="form-label">Contact</label>
+                        <input type="tel" class="form-control" id="edit_contact" name="contact" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="edit_username" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label">New Password (leave blank to keep current)</label>
+                        <input type="password" class="form-control" id="new_password" name="new_password">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Update Teacher</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Initialize DataTable
+    $('.table').DataTable({
+        "order": [[0, "asc"]],
+        "pageLength": 10,
+        "language": {
+            "emptyTable": "No teachers found"
+        }
+    });
+
+    // Handle edit teacher
+    $(document).on('click', '.edit-teacher', function() {
+        const teacherId = $(this).data('id');
+        $.get(`/admin-portal/teachers/${teacherId}/edit/`, function(data) {
+            $('#edit_teacher_id').val(data.id);
+            $('#edit_name').val(data.name);
+            $('#edit_uid').val(data.uid);
+            $('#edit_branch').val(data.branch);
+            $('#edit_admission_number').val(data.admission_number);
+            $('#edit_contact').val(data.contact);
+            $('#edit_username').val(data.username);
+            $('#editTeacherModal').modal('show');
+        });
+    });
+
+    // Handle edit teacher form submission
+    $('#editTeacherForm').submit(function(e) {
+        e.preventDefault();
+        const teacherId = $('#edit_teacher_id').val();
+        $.ajax({
+            url: `/admin-portal/teachers/${teacherId}/edit/`,
+            type: 'POST',
+            data: $(this).serialize(),
+            success: function(response) {
+                if (response.status === 'success') {
+                    location.reload();
+                } else if (response.status === 'error') {
+                    alert(response.message);
+                }
+            },
+            error: function(xhr) {
+                alert('An error occurred while updating the teacher.');
+            }
+        });
+    });
+
+    // Handle delete teacher
+    $(document).on('click', '.delete-teacher', function() {
+        const teacherId = $(this).data('id');
+        if (confirm('Are you sure you want to delete this teacher?')) {
+            $.ajax({
+                url: `/admin-portal/teachers/${teacherId}/delete/`,
+                type: 'POST',
+                data: {
+                    'csrfmiddlewaretoken': $('input[name=csrfmiddlewaretoken]').val()
+                },
+                success: function(response) {
+                    if (response.status === 'success') {
+                        location.reload();
+                    }
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

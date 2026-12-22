@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% load custom_filters %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="fas fa-history me-2"></i>Attendance History</h4>
+                <button type="button" class="btn btn-primary" onclick="downloadReport()">
+                    <i class="fas fa-download me-2"></i>Download Report
+                </button>
+            </div>
+            <div class="card-body">
+                {% if not assigned_bus %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>You are not assigned to any bus yet.
+                    </div>
+                {% else %}
+                    <form id="filterForm" class="row g-3 mb-4">
+                        <div class="col-md-5">
+                            <label for="start_date" class="form-label">From Date</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" value="{{ start_date }}">
+                        </div>
+                        <div class="col-md-5">
+                            <label for="end_date" class="form-label">To Date</label>
+                            <input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date }}">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter me-2"></i>Filter
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">Total Days</h6>
+                                    <h3 class="mb-0">{{ attendance_records|length }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">Present Days</h6>
+                                    <h3 class="mb-0">{{ attendance_records|filter_present|length }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-danger text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">Absent Days</h6>
+                                    <h3 class="mb-0">{{ attendance_records|filter_absent|length }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">Attendance %</h6>
+                                    <h3 class="mb-0">
+                                        {% with total=attendance_records|length present=attendance_records|filter_present|length %}
+                                            {% if total > 0 %}
+                                                {{ present|multiply:100|divide:total|floatformat:1 }}%
+                                            {% else %}
+                                                0%
+                                            {% endif %}
+                                        {% endwith %}
+                                    </h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table" id="attendanceTable">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Marked By</th>
+                                    <th>Bus Route</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in attendance_records %}
+                                <tr>
+                                    <td>{{ record.date }}</td>
+                                    <td>
+                                        {% if record.is_present %}
+                                            <span class="badge bg-success">Present</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Absent</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ record.marked_by.name }}</td>
+                                    <td>{{ record.bus.route_name }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center">No attendance records found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Initialize DataTable
+    $('#attendanceTable').DataTable({
+        "order": [[0, "desc"]],
+        "pageLength": 10,
+        "language": {
+            "emptyTable": "No attendance records found"
+        }
+    });
+});
+
+function downloadReport() {
+    const startDate = $('#start_date').val();
+    const endDate = $('#end_date').val();
+    let url = '{% url "attendance_history" %}?download=true';
+    
+    if (startDate) {
+        url += `&start_date=${startDate}`;
+    }
+    if (endDate) {
+        url += `&end_date=${endDate}`;
+    }
+    
+    window.location.href = url;
+}
+</script>
+{% endblock %} 

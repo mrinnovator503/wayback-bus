@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Import Data</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="data_type" class="form-label">Data Type</label>
+                        <select class="form-select" id="data_type" name="data_type" required>
+                            <option value="">Select data type...</option>
+                            <option value="teachers">Teachers</option>
+                            <option value="students">Students</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Excel File</label>
+                        <input type="file" class="form-control" id="file" name="file" accept=".xlsx,.xls" required>
+                        <small class="text-muted">Upload Excel file with the required columns</small>
+                    </div>
+                    <div class="mb-3">
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">Required Columns:</h6>
+                            <div id="teacherColumns" style="display: none;">
+                                <p class="mb-0">For Teachers:</p>
+                                <ul class="mb-0">
+                                    <li>name</li>
+                                    <li>uid</li>
+                                    <li>branch</li>
+                                    <li>admission_number</li>
+                                    <li>contact</li>
+                                </ul>
+                            </div>
+                            <div id="studentColumns" style="display: none;">
+                                <p class="mb-0">For Students:</p>
+                                <ul class="mb-0">
+                                    <li>name</li>
+                                    <li>uid</li>
+                                    <li>branch</li>
+                                    <li>admission_number</li>
+                                    <li>student_type (dayscholar/hosteler)</li>
+                                    <li>status (active/inactive)</li>
+                                    <li>contact</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-file-import me-2"></i>Import Data
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Export Data</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="export_data_type" class="form-label">Select Data to Export</label>
+                    <select class="form-select" id="export_data_type" name="data_type">
+                        <option value="">Select data type...</option>
+                        <option value="teachers">Teachers</option>
+                        <option value="students">Students</option>
+                    </select>
+                </div>
+                <a href="#" id="exportBtn" class="btn btn-success disabled">
+                    <i class="fas fa-file-export me-2"></i>Export Data
+                </a>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">Sample Files</h5>
+            </div>
+            <div class="card-body">
+                <p>Download sample Excel files for reference:</p>
+                <a href="#" class="btn btn-outline-primary mb-2" id="teacherSampleBtn">
+                    <i class="fas fa-download me-2"></i>Teacher Sample
+                </a>
+                <a href="#" class="btn btn-outline-primary" id="studentSampleBtn">
+                    <i class="fas fa-download me-2"></i>Student Sample
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Show/hide column requirements based on data type selection
+    $('#data_type').change(function() {
+        const dataType = $(this).val();
+        $('#teacherColumns, #studentColumns').hide();
+        if (dataType === 'teachers') {
+            $('#teacherColumns').show();
+        } else if (dataType === 'students') {
+            $('#studentColumns').show();
+        }
+    });
+
+    // Handle export button
+    $('#export_data_type').change(function() {
+        const dataType = $(this).val();
+        const $exportBtn = $('#exportBtn');
+        if (dataType) {
+            $exportBtn.removeClass('disabled').attr('href', `/admin-portal/export/?data_type=${dataType}`);
+        } else {
+            $exportBtn.addClass('disabled').attr('href', '#');
+        }
+    });
+
+    // Generate and download sample files
+    function generateSampleFile(type) {
+        const data = {
+            teachers: [
+                {
+                    name: 'John Doe',
+                    uid: 'T001',
+                    branch: 'Science',
+                    admission_number: 'ADM001',
+                    contact: '+1234567890'
+                }
+            ],
+            students: [
+                {
+                    name: 'Jane Smith',
+                    uid: 'S001',
+                    branch: 'Science',
+                    admission_number: 'ADM002',
+                    student_type: 'dayscholar',
+                    status: 'active',
+                    contact: '+1234567890'
+                }
+            ]
+        };
+
+        const worksheet = XLSX.utils.json_to_sheet(data[type]);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, type);
+        XLSX.writeFile(workbook, `${type}_sample.xlsx`);
+    }
+
+    $('#teacherSampleBtn').click(function(e) {
+        e.preventDefault();
+        generateSampleFile('teachers');
+    });
+
+    $('#studentSampleBtn').click(function(e) {
+        e.preventDefault();
+        generateSampleFile('students');
+    });
+});
+</script>
+{% endblock %}
+{% endblock %} 

@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Bus Details</h5>
+            </div>
+            <div class="card-body">
+                {% if assigned_bus %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Route Name:</strong> {{ assigned_bus.route_name }}</p>
+                            <p><strong>Vehicle Number:</strong> {{ assigned_bus.vehicle_number }}</p>
+                            <p><strong>Driver Name:</strong> {{ assigned_bus.driver_name }}</p>
+                            <p><strong>Driver Contact:</strong> {{ assigned_bus.driver_contact }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Assigned Teacher:</strong> {{ assigned_bus.assigned_teacher.name }}</p>
+                            <p><strong>Teacher Contact:</strong> {{ assigned_bus.assigned_teacher.contact }}</p>
+                            <p><strong>Boarding Points:</strong></p>
+                            <ul>
+                                {% for point in assigned_bus.boarding_points.splitlines %}
+                                    <li>{{ point }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        You are not assigned to any bus yet. Please contact the administrator.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if assigned_bus %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Live Bus Location</h5>
+            </div>
+            <div class="card-body">
+                <div id="map" style="height: 400px;"></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Bus Pass Status</h5>
+            </div>
+            <div class="card-body">
+                {% if bus_pass %}
+                    <div class="text-center mb-4">
+                        {% if bus_pass.is_valid %}
+                            <div class="display-1 text-success mb-3">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <h4 class="text-success">Valid Pass</h4>
+                        {% else %}
+                            <div class="display-1 text-danger mb-3">
+                                <i class="fas fa-times-circle"></i>
+                            </div>
+                            <h4 class="text-danger">Invalid Pass</h4>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        <p><strong>Valid From:</strong> {{ bus_pass.valid_from }}</p>
+                        <p><strong>Valid Until:</strong> {{ bus_pass.valid_until }}</p>
+                        <p><strong>Status:</strong> 
+                            <span class="badge {% if bus_pass.payment_status == 'paid' %}bg-success{% elif bus_pass.payment_status == 'pending' %}bg-warning{% else %}bg-danger{% endif %}">
+                                {{ bus_pass.get_payment_status_display }}
+                            </span>
+                        </p>
+                    </div>
+                    {% if not bus_pass.is_valid %}
+                        <div class="d-grid">
+                            <a href="{% url 'student_bus_pass' %}" class="btn btn-primary">
+                                <i class="fas fa-sync me-2"></i>Renew Pass
+                            </a>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center">
+                        <div class="display-1 text-warning mb-3">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <h4 class="text-warning">No Bus Pass</h4>
+                        <p class="text-muted">You don't have an active bus pass.</p>
+                        <div class="d-grid">
+                            <a href="{% url 'student_bus_pass' %}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>Get Bus Pass
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Recent Attendance</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_attendance %}
+                    <div class="list-group list-group-flush">
+                        {% for record in recent_attendance %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0">{{ record.date }}</h6>
+                                    <small class="text-muted">Marked by {{ record.marked_by.name }}</small>
+                                </div>
+                                <span class="badge {% if record.is_present %}bg-success{% else %}bg-danger{% endif %}">
+                                    {% if record.is_present %}Present{% else %}Absent{% endif %}
+                                </span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="d-grid mt-3">
+                        <a href="{% url 'attendance_history' %}" class="btn btn-secondary">
+                            <i class="fas fa-history me-2"></i>View Full History
+                        </a>
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">No recent attendance records found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+{% if assigned_bus %}
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var map = L.map('map').setView([{{ assigned_bus.latitude|default:20.5937 }}, {{ assigned_bus.longitude|default:78.9629 }}], 13);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        {% if assigned_bus.latitude and assigned_bus.longitude %}
+            L.marker([{{ assigned_bus.latitude }}, {{ assigned_bus.longitude }}])
+                .bindPopup("Last updated: {{ assigned_bus.last_location_update }}")
+                .addTo(map);
+        {% endif %}
+
+        // Update location every minute
+        setInterval(function() {
+            fetch(`/api/bus/{{ assigned_bus.id }}/location/`)
+                .then(response => response.json())
+                .then(data => {
+                    map.setView([data.latitude, data.longitude], 13);
+                    L.marker([data.latitude, data.longitude])
+                        .bindPopup("Last updated: " + data.last_update)
+                        .addTo(map);
+                });
+        }, 60000);
+    });
+</script>
+{% endif %}
+{% endblock %}
+{% endblock %} 
